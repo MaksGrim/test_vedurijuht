@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Тренажёр экзамена машиниста — Vedurijuhieksam (RU / ET)</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
     --bg: #0f172a;
@@ -1102,5 +1103,44 @@ document.addEventListener('keydown', e => {
 updateMistakeCounters();
 applyLanguageUI();
 </script>
-</body>
+<script>
+(async function () {
+  const ACCESS_API_URL = "https://vedurijuht-api.miskam1976.workers.dev/api/access";
+  const QUESTIONS_JSON_URL = "./vedurijuht_questions_227.json";
+  const tg = window.Telegram?.WebApp;
+  if (tg) tg.ready();
+
+  let hasAccess = false;
+  let demoLimit = 10;
+
+  try {
+    const res = await fetch(ACCESS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initData: tg?.initData || "" })
+    });
+    const acc = await res.json();
+    hasAccess = Boolean(acc.hasAccess);
+    demoLimit = Number(acc.demoLimit || 10);
+  } catch (e) {
+    hasAccess = false;
+  }
+
+  try {
+    const qRes = await fetch(QUESTIONS_JSON_URL);
+    const allQuestions = await qRes.json();
+    const allowedQuestions = hasAccess ? allQuestions : allQuestions.slice(0, demoLimit);
+    window.TRAINER_QUESTIONS = allowedQuestions;
+    window.TRAINER_HAS_ACCESS = hasAccess;
+
+    const limitEl = document.getElementById("limitInput");
+    if (limitEl && !hasAccess) {
+      limitEl.max = demoLimit;
+      limitEl.value = demoLimit;
+    }
+  } catch (e) {
+    console.error("Ошибка загрузки вопросов:", e);
+  }
+})();
+</script></body>
 </html>
